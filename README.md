@@ -44,7 +44,7 @@ Barn som inte ska ha tillgång till resten av HA: ge deras användare inga admin
 
 Uppdragen kan ligga på en vanlig dashboard, till exempel som startsida i appen, bredvid lampor och andra kort. Kortet laddas automatiskt när integrationen är installerad, så du behöver inte lägga till någon resurs. Ladda om sidan (eller appen) efter uppdateringen.
 
-Lägg till kortet i dashboardens redigeringsläge: **Lägg till kort > Uppdragscentralen**, eller i YAML:
+Lägg till kortet i dashboardens redigeringsläge: **Lägg till kort > Uppdragscentralen**. Alternativen ställer du in i kortets editor, eller i YAML:
 
 ```yaml
 type: custom:uppdrag-card

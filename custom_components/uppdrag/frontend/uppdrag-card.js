@@ -112,6 +112,10 @@ class UppdragCard extends HTMLElement {
 
   static getStubConfig() { return { type: "custom:uppdrag-card" }; }
 
+  static async getConfigElement() {
+    return document.createElement("uppdrag-card-editor");
+  }
+
   setConfig(config) {
     const view = config.view || "auto";
     if (!["auto", "kid", "parent"].includes(view)) throw new Error("view måste vara auto, kid eller parent");
@@ -320,6 +324,84 @@ class UppdragCard extends HTMLElement {
       <button class="btn s" data-act="payout" data-kid="${esc(k.id)}">Betala ut</button></div>`).join("")}`;
   }
 }
+
+const EDITOR_LABELS = {
+  title: "Rubrik (valfri)",
+  view: "Vy",
+  max_rows: "Antal extra uppdrag",
+  show_goal: "Visa målraketen",
+};
+const EDITOR_HELPERS = {
+  view: "Automatiskt visar barnvy för barn och föräldravy för föräldrar.",
+  max_rows: "Hur många uppdrag som visas under det viktigaste.",
+};
+
+class UppdragCardEditor extends HTMLElement {
+  constructor() {
+    super();
+    this._config = { type: "custom:uppdrag-card" };
+    this._form = null;
+  }
+
+  setConfig(config) {
+    this._config = { view: "auto", max_rows: 3, show_goal: true, ...config };
+    this._update();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._update();
+  }
+
+  connectedCallback() { this._update(); }
+
+  _schema() {
+    return [
+      { name: "title", selector: { text: {} } },
+      {
+        name: "view",
+        selector: {
+          select: {
+            mode: "dropdown",
+            options: [
+              { value: "auto", label: "Automatiskt (efter inloggad användare)" },
+              { value: "kid", label: "Alltid barnvy" },
+              { value: "parent", label: "Alltid föräldravy" },
+            ],
+          },
+        },
+      },
+      { name: "max_rows", selector: { number: { min: 0, max: 10, step: 1, mode: "box" } } },
+      { name: "show_goal", selector: { boolean: {} } },
+    ];
+  }
+
+  _update() {
+    if (!this.isConnected) return;
+    if (!this._form) {
+      this._form = document.createElement("ha-form");
+      this._form.computeLabel = (schema) => EDITOR_LABELS[schema.name] || schema.name;
+      this._form.computeHelper = (schema) => EDITOR_HELPERS[schema.name] || "";
+      this._form.addEventListener("value-changed", (ev) => {
+        ev.stopPropagation();
+        const value = { ...this._config, ...ev.detail.value };
+        // Standardvärden hålls utanför YAML:en så konfigen förblir kort.
+        if (value.view === "auto") delete value.view;
+        if (value.max_rows === 3 || value.max_rows === undefined || value.max_rows === "") delete value.max_rows;
+        if (value.show_goal === true) delete value.show_goal;
+        if (!value.title) delete value.title;
+        this._config = value;
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: value }, bubbles: true, composed: true }));
+      });
+      this.appendChild(this._form);
+    }
+    this._form.hass = this._hass;
+    this._form.schema = this._schema();
+    this._form.data = { view: "auto", max_rows: 3, show_goal: true, ...this._config };
+  }
+}
+
+if (!customElements.get("uppdrag-card-editor")) customElements.define("uppdrag-card-editor", UppdragCardEditor);
 
 if (!customElements.get("uppdrag-card")) customElements.define("uppdrag-card", UppdragCard);
 window.customCards = window.customCards || [];

@@ -1,5 +1,8 @@
 # Ändringslogg
 
+## 0.2.1
+- Kortet har nu en grafisk editor (rubrik, vy, antal uppdrag, målraket) i dashboardens redigeringsläge.
+
 ## 0.2.0
 - Dashboardkort `custom:uppdrag-card` med barnvy och föräldravy, så uppdragen kan ligga på en vanlig dashboard bredvid lampor och annat. Laddas automatiskt.
 
