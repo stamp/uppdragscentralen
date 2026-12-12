@@ -230,13 +230,13 @@ class UppdragCard extends HTMLElement {
       return;
     }
     const me = s.me;
-    if (!me.kid && !me.parent) {
+    if (!me.player && !me.parent) {
       app.innerHTML = `<p class="empty">Du är inte med i Uppdragscentralen än. Be en förälder lägga till dig.</p>`;
       return;
     }
     let view = this._config.view;
-    if (view === "auto") view = me.kid ? "kid" : "parent";
-    if ((view === "kid" && !me.kid) || (view === "parent" && !me.parent)) view = me.kid ? "kid" : "parent";
+    if (view === "auto") view = me.player ? "kid" : "parent";
+    if ((view === "kid" && !me.player) || (view === "parent" && !me.parent)) view = me.player ? "kid" : "parent";
     const parts = [];
     if (this._config.title) parts.push(`<h2 class="sec">${esc(this._config.title)}</h2>`);
     if (view === "kid") {
@@ -320,7 +320,7 @@ class UppdragCard extends HTMLElement {
 
   _kids(s) {
     if (!s.kids.length) return "";
-    return `<h2 class="sec">Barn</h2>${s.kids.map((k) => `<div class="p-row"><div class="t"><b>${esc(k.name)} · nivå ${k.level}</b><span class="small">Saldo ${k.balance} poäng${k.goal ? ` · mål ${esc(k.goal.title)} (${k.goal.target})` : ""}</span></div>
+    return `<h2 class="sec">Spelare</h2>${s.kids.map((k) => `<div class="p-row"><div class="t"><b>${esc(k.name)} · nivå ${k.level}</b><span class="small">Saldo ${k.balance} poäng${k.goal ? ` · mål ${esc(k.goal.title)} (${k.goal.target})` : ""}</span></div>
       <button class="btn s" data-act="payout" data-kid="${esc(k.id)}">Betala ut</button></div>`).join("")}`;
   }
 }

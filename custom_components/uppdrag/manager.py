@@ -75,16 +75,19 @@ class UppdragManager:
         await self._store.async_save(self.engine.data)
 
     async def _load_kids(self) -> None:
+        """Spelare = barn och föräldrar. Föräldrar spelar på samma villkor och har dessutom admin-rättigheter."""
         self.kids = {}
-        for index, user_id in enumerate(self.entry.options.get(CONF_KIDS, [])):
+        parent_ids = list(self.entry.options.get(CONF_PARENTS, []))
+        for user_id in dict.fromkeys([*self.entry.options.get(CONF_KIDS, []), *parent_ids]):
             user = await self.hass.auth.async_get_user(user_id)
             if user is None or not user.is_active:
-                _LOGGER.warning("Barnets HA-användare %s finns inte eller är avstängd", user_id)
+                _LOGGER.warning("HA-användaren %s finns inte eller är avstängd", user_id)
                 continue
             self.kids[user_id] = {
                 "id": user_id,
-                "name": user.name or "Barn",
-                "color": KID_COLORS[index % len(KID_COLORS)],
+                "name": user.name or ("Förälder" if user_id in parent_ids else "Barn"),
+                "color": KID_COLORS[len(self.kids) % len(KID_COLORS)],
+                "role": "parent" if user_id in parent_ids else "kid",
             }
 
     @callback
@@ -127,7 +130,8 @@ class UppdragManager:
         )
 
     # ------------------------------------------------------------ roller & namn
-    def is_kid(self, user_id: str | None) -> bool:
+    def is_player(self, user_id: str | None) -> bool:
+        """Barn och föräldrar kan båda ta uppdrag och samla poäng."""
         return user_id in self.kids
 
     async def is_parent(self, user_id: str | None) -> bool:
@@ -146,7 +150,7 @@ class UppdragManager:
                 if needle in (kid["id"].lower(), kid["name"].lower(), slugify(kid["name"])):
                     return kid["id"]
         raise ServiceValidationError(
-            f"Okänt barn: {value!r}. Barn väljs under Inställningar > Enheter > Uppdragscentralen"
+            f"Okänd spelare: {value!r}. Barn och föräldrar väljs under Inställningar > Enheter > Uppdragscentralen"
         )
 
     def _kid_name(self, kid_id: str | None) -> str:
@@ -287,7 +291,9 @@ class UppdragManager:
         if goal and before["balance"] < goal["target"] <= after["balance"]:
             parents = list(self.entry.options.get(CONF_PARENTS, []))
             await self._push(
-                [kid] + parents, "Mål nått!", f"{self._kid_name(kid)} har samlat ihop till: {goal['title']}"
+                list(dict.fromkeys([kid, *parents])),
+                "Mål nått!",
+                f"{self._kid_name(kid)} har samlat ihop till: {goal['title']}",
             )
 
     # ----------------------------------------------------------- verifiering
@@ -420,6 +426,9 @@ class UppdragManager:
 
     async def _notify_parents_waiting(self, quest: dict[str, Any]) -> None:
         parents = list(self.entry.options.get(CONF_PARENTS, []))
+        # En förälder som själv gjort uppdraget får inte godkännandenotisen, om det finns någon annan som kan godkänna.
+        others = [p for p in parents if p != quest["claimed_by"]]
+        parents = others or parents
         if not parents:
             return
         text = f"{self._kid_name(quest['claimed_by'])} säger att det är klart (+{quest['points']} poäng)."
@@ -453,7 +462,7 @@ class UppdragManager:
 
     async def _handle_action(self, verb: str, quest_id: str, user_id: str) -> None:
         try:
-            if verb == "CLAIM" and self.is_kid(user_id):
+            if verb == "CLAIM" and self.is_player(user_id):
                 await self.async_claim(quest_id, user_id)
             elif verb in ("APPROVE", "REJECT") and await self.is_parent(user_id):
                 if verb == "APPROVE":
@@ -466,7 +475,9 @@ class UppdragManager:
     # ------------------------------------------------ data till panelen & sensorer
     def public_quest(self, quest: dict[str, Any], user_id: str | None) -> dict[str, Any]:
         kid = quest["claimed_by"]
-        can_claim = quest["state"] == OPEN and self.is_kid(user_id) and (not quest["kids"] or user_id in quest["kids"])
+        can_claim = (
+            quest["state"] == OPEN and self.is_player(user_id) and (not quest["kids"] or user_id in quest["kids"])
+        )
         return {
             "id": quest["id"],
             "title": quest["title"],
@@ -503,8 +514,10 @@ class UppdragManager:
         now = dt_util.utcnow()
         user_id = user.id
         is_parent = bool(user.is_admin or user_id in self.entry.options.get(CONF_PARENTS, []))
-        me = {"id": user_id, "name": user.name, "kid": self.is_kid(user_id), "parent": is_parent}
-        if not me["kid"] and not is_parent:
+        player = self.is_player(user_id)
+        # "kid" behålls som alias för "player" så att en cachad gammal panel fortsätter fungera.
+        me = {"id": user_id, "name": user.name, "player": player, "kid": player, "parent": is_parent}
+        if not player and not is_parent:
             return {"me": me, "kids": [], "quests": [], "family": None, "now": now.isoformat()}
         quests = [q for q in self.engine.data["quests"].values() if q["state"] in ACTIVE]
         quests.sort(key=lambda q: q["created_at"], reverse=True)

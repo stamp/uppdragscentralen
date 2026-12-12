@@ -14,10 +14,10 @@
     "step": {
       "init": {
         "title": "Uppdragscentralen",
-        "description": "Barn och föräldrar är Home Assistant-användare. Barnen behöver eget konto och HA-appen för att få notiser.",
+        "description": "Barn och föräldrar är Home Assistant-användare och spelar på samma villkor: båda tar uppdrag och samlar poäng. Föräldrar kan dessutom godkänna, betala ut och skapa uppdrag. Alla behöver eget konto och HA-appen för att få notiser.",
         "data": {
           "kids": "Barn",
-          "parents": "Föräldrar (godkänner och betalar ut)",
+          "parents": "Föräldrar (spelar också, och godkänner och betalar ut)",
           "quiet_start": "Tysta timmar börjar",
           "quiet_end": "Tysta timmar slutar",
           "max_push_per_day": "Max antal notiser om nya uppdrag per barn och dag (0 = obegränsat)"

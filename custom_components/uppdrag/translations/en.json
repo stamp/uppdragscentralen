@@ -14,10 +14,10 @@
     "step": {
       "init": {
         "title": "Quest Center",
-        "description": "Kids and parents are Home Assistant users. Kids need their own account and the HA app to get notifications.",
+        "description": "Kids and parents are Home Assistant users and play on equal terms: both claim quests and collect points. Parents can also approve, pay out and create quests. Everyone needs their own account and the HA app for notifications.",
         "data": {
           "kids": "Kids",
-          "parents": "Parents (approve and pay out)",
+          "parents": "Parents (play too, and approve and pay out)",
           "quiet_start": "Quiet hours start",
           "quiet_end": "Quiet hours end",
           "max_push_per_day": "Max new-quest notifications per kid per day (0 = unlimited)"

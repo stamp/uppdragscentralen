@@ -66,12 +66,13 @@ async def _require_parent(manager: UppdragManager, call: ServiceCall) -> str:
 
 
 async def _actor_kid(manager: UppdragManager, call: ServiceCall) -> str:
-    """Barnet är den som anropar. Skript och föräldrar får ange `kid` (t.ex. en fysisk knapp)."""
+    """Spelaren är den som anropar. Skript och föräldrar får ange `kid` (t.ex. en fysisk knapp)."""
     user_id = call.context.user_id
-    if user_id and manager.is_kid(user_id):
+    wanted = call.data.get("kid")
+    if user_id and manager.is_player(user_id) and not (wanted and await manager.is_parent(user_id)):
         return user_id
     if user_id is None or await manager.is_parent(user_id):
-        return manager.resolve_kid(call.data.get("kid"))
+        return manager.resolve_kid(wanted)
     raise ServiceValidationError("Du är inte med i Uppdragscentralen")
 
 

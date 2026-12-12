@@ -281,16 +281,16 @@ class UppdragPanel extends HTMLElement {
       return;
     }
     const me = s.me;
-    if (!me.kid && !me.parent) {
+    if (!me.player && !me.parent) {
       app.innerHTML = `<div class="wrap"><p class="empty">Du är inte med i Uppdragscentralen än. Be en förälder lägga till dig under Inställningar.</p></div>`;
       return;
     }
-    if (!this._view || (this._view === "kid" && !me.kid) || (this._view === "parent" && !me.parent)) {
-      this._view = me.kid ? "kid" : "parent";
+    if (!this._view || (this._view === "kid" && !me.player) || (this._view === "parent" && !me.parent)) {
+      this._view = me.player ? "kid" : "parent";
     }
-    const both = me.kid && me.parent;
+    const both = me.player && me.parent;
     const toggle = both
-      ? `<button class="switch" data-act="view">${this._view === "kid" ? "Föräldravy" : "Barnvy"}</button>`
+      ? `<button class="switch" data-act="view">${this._view === "kid" ? "Admin" : "Mina uppdrag"}</button>`
       : "";
     app.innerHTML = this._view === "kid" ? this._kidView(s, toggle) : this._parentView(s, toggle);
     const rocket = app.querySelector("#rocket");
@@ -381,11 +381,11 @@ class UppdragPanel extends HTMLElement {
     const iconNames = { star: "Stjärna", dishwasher: "Diskmaskin", laundry: "Tvätt", trash: "Sopor", plant: "Blommor", dog: "Hund", vacuum: "Dammsugare", bed: "Säng", table: "Bord", snow: "Snö", bolt: "El" };
     const ledger = (s.ledger || []).slice(0, 15);
     return `<div class="wrap parent">${toggle}
-      <h1 style="font-size:26px">Föräldravy</h1>
+      <h1 style="font-size:26px">Admin</h1>
       <h2 class="sec">Väntar på godkännande (${waiting.length})</h2>
       ${waiting.length ? waiting.map((q) => `<div class="p-row"><div class="t"><b>${esc(q.title)}</b><span class="small">${esc(q.claimed_by_name)} · +${q.points}${q.has_verify ? (q.verified_early ? " · sensorn såg det före uppdraget togs" : " · sensorn har inte bekräftat") : ""}</span></div>
           <button class="btn s" data-act="approve" data-id="${esc(q.id)}">Godkänn</button><button class="btn r s" data-act="reject" data-id="${esc(q.id)}">Inte klart</button></div>`).join("") : `<p class="empty">Inget väntar på dig.</p>`}
-      <h2 class="sec">Barn</h2>
+      <h2 class="sec">Spelare</h2>
       ${s.kids.map((k) => `<div class="p-row"><span class="dot" style="background:${esc(k.color)}"></span><div class="t"><b>${esc(k.name)} · ${esc(k.rank)} (nivå ${k.level})</b><span class="small">Saldo ${k.balance} poäng${k.goal ? ` · mål: ${esc(k.goal.title)} (${k.goal.target})` : ""}${k.streak ? ` · ${k.streak} dagar i rad` : ""}</span></div>
           <button class="btn s" data-act="payout" data-kid="${esc(k.id)}">Betala ut</button><button class="btn g s" data-act="adjust" data-kid="${esc(k.id)}">Justera</button></div>`).join("") || `<p class="empty">Inga barn valda. Lägg till dem under Inställningar &gt; Enheter &amp; tjänster &gt; Uppdragscentralen &gt; Konfigurera.</p>`}
       <h2 class="sec">Aktiva uppdrag (${active.length})</h2>

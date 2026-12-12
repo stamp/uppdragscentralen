@@ -184,7 +184,7 @@ async def test_payout_adjust_and_goal(env: Env):
 
 
 async def test_unknown_kid_is_rejected(env: Env):
-    with pytest.raises(ServiceValidationError, match="Okänt barn"):
+    with pytest.raises(ServiceValidationError, match="Okänd spelare"):
         await env.call("payout", {"kid": "Nobody"}, user=env.parent)
 
 
@@ -287,13 +287,13 @@ async def test_websocket_state_for_kid_and_parent(env: Env, hass_ws_client):
     assert [q["id"] for q in state["quests"]] == [quest_id]
     assert state["quests"][0]["can_claim"] is True
     assert "ledger" not in state
-    assert {k["name"] for k in state["kids"]} == {"Elin", "Syskon"}
+    assert {k["name"] for k in state["kids"]} == {"Elin", "Syskon", env.parent.name}
 
     parent_ws = await _ws_for(hass, env.parent, hass_ws_client)
     await parent_ws.send_json_auto_id({"type": "uppdrag/state"})
     pstate = (await parent_ws.receive_json())["result"]
     assert pstate["me"]["parent"] and "ledger" in pstate
-    assert pstate["quests"][0]["can_claim"] is False
+    assert pstate["quests"][0]["can_claim"] is True  # förälder spelar också
 
 
 async def test_websocket_outsider_sees_nothing(env: Env, hass_ws_client):
@@ -321,3 +321,80 @@ async def test_unload_removes_panel_and_keeps_data(env: Env, hass: HomeAssistant
     assert env.remove_panel.called
     assert not hass.data[DATA_EXTRA_MODULE_URL]
     assert quest_id  # sparat via Store vid avlastning
+
+
+async def test_parent_is_a_player_and_an_admin(env: Env):
+    """Förälder spelar på samma villkor som barnen och har dessutom admin-rättigheter."""
+    quest_id = await env.create(points=20)
+    # tar uppdraget som sig själv, via notisknappen eller tjänsten
+    await env.call("claim_quest", {"quest_id": quest_id}, user=env.parent)
+    assert env.manager.engine.get(quest_id)["claimed_by"] == env.parent.id
+    await env.call("complete_quest", {"quest_id": quest_id}, user=env.parent)
+    await env.call("approve_quest", {"quest_id": quest_id}, user=env.parent)
+    assert env.balance(env.parent) == 20
+    sensor = env.hass.states.get("sensor.uppdragscentralen_test_admin_saldo") or next(
+        s for s in env.hass.states.async_all("sensor") if s.name.endswith("saldo") and s.state == "20"
+    )
+    assert sensor.state == "20"
+
+
+async def test_parent_state_has_player_and_admin_flags(env: Env, hass_ws_client):
+    ws = await _ws_for(env.hass, env.parent, hass_ws_client)
+    await ws.send_json_auto_id({"type": "uppdrag/state"})
+    state = (await ws.receive_json())["result"]
+    assert state["me"]["player"] and state["me"]["parent"] and state["me"]["kid"]
+    roles = {k["name"]: k["role"] for k in state["kids"]}
+    assert roles["Elin"] == "kid" and roles[env.parent.name] == "parent"
+    kid_ws = await _ws_for(env.hass, env.kid, hass_ws_client)
+    await kid_ws.send_json_auto_id({"type": "uppdrag/state"})
+    kid_state = (await kid_ws.receive_json())["result"]
+    assert kid_state["me"]["player"] and not kid_state["me"]["parent"]
+
+
+async def test_parent_can_claim_in_panel_data_and_gets_new_quest_notification(env: Env):
+    hass = env.hass
+    MockConfigEntry(domain="mobile_app", data={"user_id": env.parent.id, "device_name": "Pappas mobil"}).add_to_hass(
+        hass
+    )
+    calls = async_mock_service(hass, "notify", "mobile_app_pappas_mobil")
+    quest_id = await env.create()
+    await hass.async_block_till_done()
+    assert len(calls) == 1 and calls[0].data["data"]["actions"][0]["action"] == f"UPPDRAG_CLAIM_{quest_id}"
+    hass.bus.async_fire(
+        "mobile_app_notification_action",
+        {"action": f"UPPDRAG_CLAIM_{quest_id}"},
+        context=Context(user_id=env.parent.id),
+    )
+    await hass.async_block_till_done()
+    assert env.manager.engine.get(quest_id)["claimed_by"] == env.parent.id
+
+
+async def test_parent_can_still_act_for_a_kid_by_naming_them(env: Env):
+    quest_id = await env.create()
+    await env.call("claim_quest", {"quest_id": quest_id, "kid": "Elin"}, user=env.parent)
+    assert env.manager.engine.get(quest_id)["claimed_by"] == env.kid.id
+
+
+async def test_waiting_notification_skips_the_parent_who_did_it_when_others_exist(env: Env):
+    hass = env.hass
+    other = await hass.auth.async_create_user("Mamma", group_ids=[GROUP_ID_USER])
+    hass.config_entries.async_update_entry(
+        env.entry, options={**env.entry.options, "parents": [env.parent.id, other.id]}
+    )
+    await hass.async_block_till_done()
+    for user, device in ((env.parent, "Pappas mobil"), (other, "Mammas mobil")):
+        MockConfigEntry(domain="mobile_app", data={"user_id": user.id, "device_name": device}).add_to_hass(hass)
+    pappa = async_mock_service(hass, "notify", "mobile_app_pappas_mobil")
+    mamma = async_mock_service(hass, "notify", "mobile_app_mammas_mobil")
+    quest_id = await env.create()
+    await hass.async_block_till_done()
+    pappa.clear()
+    mamma.clear()
+    await env.call("claim_quest", {"quest_id": quest_id}, user=env.parent)
+    await env.call("complete_quest", {"quest_id": quest_id}, user=env.parent)
+    await hass.async_block_till_done()
+    approve = [
+        c for c in mamma if c.data["data"].get("actions", [{}])[0].get("action", "").startswith("UPPDRAG_APPROVE")
+    ]
+    assert len(approve) == 1
+    assert not [c for c in pappa if "APPROVE" in str(c.data)]

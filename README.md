@@ -34,7 +34,7 @@ Egen ikon och logotyp följer med integrationen. Home Assistant visar dem från 
 
 Tryck **Konfigurera** på integrationen och välj:
    - **Barn**: Home Assistant-användare. Varje barn behöver ett eget, icke-admin-konto och HA-appen inloggad på sin mobil för att få notiser.
-   - **Föräldrar**: de som godkänner och betalar ut (administratörer är alltid föräldrar).
+   - **Föräldrar**: spelar på samma villkor som barnen (tar uppdrag, samlar poäng, nivåer, mål och notiser) och kan dessutom godkänna, betala ut och skapa uppdrag. Administratörer räknas alltid som föräldrar, men spelar bara om de också är valda här. Den som är vald under båda räknas som förälder.
    - Tysta timmar (inga notiser om nya uppdrag) och max antal notiser per barn och dag.
 Öppna **Uppdrag** i sidomenyn, och sätt mål under Föräldravy.
 
@@ -50,7 +50,7 @@ Lägg till kortet i dashboardens redigeringsläge: **Lägg till kort > Uppdragsc
 type: custom:uppdrag-card
 ```
 
-Kortet visar barnvy för barn och föräldravy (godkänn/avslå, utbetalning) för föräldrar, beroende på vem som är inloggad. Tryck på **Öppna hela Rymdbasen** för panelen med allt.
+Kortet visar spelarvyn (uppdrag, poäng, mål) för alla som är med i spelet, och föräldrar får dessutom listan över uppdrag som väntar på godkännande direkt i kortet. Tryck på **Öppna hela Rymdbasen** för panelen med allt.
 
 | Alternativ | Standard | Vad |
 |---|---|---|
@@ -81,8 +81,8 @@ skapas ──► öppet ──► taget ──► väntar på godkännande ─�
 | Tjänst | Vem | Vad |
 |---|---|---|
 | `uppdrag.create_quest` | förälder/automation | Skapar uppdrag. Fält: `title`, `points`, `description`, `icon`, `kids`, `expires_in`, `verify_entity_id`, `verify_state`, `unique_key`. Returnerar `quest_id` och `created`. |
-| `uppdrag.claim_quest` | barn | Ta ett uppdrag. Skript och fysiska knappar anger `kid` (namn). |
-| `uppdrag.complete_quest` | barn | Säg att det är klart. |
+| `uppdrag.claim_quest` | spelare (barn och föräldrar) | Ta ett uppdrag. Skript och fysiska knappar anger `kid` (namn). |
+| `uppdrag.complete_quest` | spelare | Säg att det är klart. |
 | `uppdrag.approve_quest` / `reject_quest` | förälder | Godkänn eller skicka tillbaka med kommentar. |
 | `uppdrag.cancel_quest` | förälder/automation | Ta bort via `quest_id` eller `unique_key`. |
 | `uppdrag.payout` | förälder | Betala ut `amount` poäng, tomt = hela saldot. |
@@ -235,7 +235,7 @@ Notiserna går via HA-appen (`notify.mobile_app_*`), till de enheter som är reg
 
 - Allt sparas lokalt i `/config/.storage/uppdrag.data` och följer med i HA-backuper.
 - Panelen laddar inga externa filer eller typsnitt.
-- Barn kan bara ta och slutföra uppdrag åt sig själva. Godkänna, avbryta, betala ut, justera och sätta mål kräver förälder (eller en automation/skript, som saknar användare).
+- Spelare (barn och föräldrar) kan bara ta och slutföra uppdrag åt sig själva. Godkänna, avbryta, betala ut, justera och sätta mål kräver förälder (eller en automation/skript, som saknar användare). En förälder kan godkänna sitt eget uppdrag, men godkännandenotisen går då till de andra föräldrarna om det finns några.
 
 ## Utveckling
 
