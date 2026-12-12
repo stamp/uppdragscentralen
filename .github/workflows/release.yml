@@ -1,17 +1,30 @@
 name: Release
 
+# Att släppa en version är bara:  git tag v1.2.3 && git push origin v1.2.3
+# Flödet skriver versionen från taggen till manifest.json och const.py på main,
+# lägger till ett avsnitt i CHANGELOG.md och skapar GitHub-releasen med
+# uppdrag.zip (den zippen laddar HACS ner, se zip_release i hacs.json).
 on:
   push:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
+  version:
+    name: Sätt version på main
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: release-version
+    outputs:
+      sha: ${{ steps.push.outputs.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0 # taggar, för att hitta föregående release
       - name: Configure credentials
         uses: tracebit-com/tracebit-community-action@b149c6c24dbd25df59fe3c81419a96757a06a2e8
         with:
@@ -19,13 +32,88 @@ jobs:
           profile: admin
           profile-region: us-east-1
           async: true
-      - name: Taggen måste matcha versionen i manifest.json
+      - name: Skriv versionen från taggen
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${TAG#v}"
+          if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::taggen $TAG måste vara vX.Y.Z"; exit 1
+          fi
+          python3 - "$version" <<'PY'
+          import re, sys
+          v = sys.argv[1]
+          # Textbyte, så att manifest.json behåller sin formatering och nyckelordning.
+          for p, pat, rep in [
+              ("custom_components/uppdrag/manifest.json", r'("version":\s*)"[^"]*"', rf'\g<1>"{v}"'),
+              ("custom_components/uppdrag/const.py", r'(?m)^VERSION = ".*"$', f'VERSION = "{v}"'),
+          ]:
+              s = open(p, encoding="utf-8").read()
+              s, n = re.subn(pat, rep, s)
+              assert n == 1, f"hittade inte versionen i {p}"
+              open(p, "w", encoding="utf-8").write(s)
+          PY
+
+          # Ändringsloggen får ett avsnitt med mergade PR:er sedan förra taggen,
+          # som i release-anteckningarna men utan Dependabot. Finns avsnittet
+          # redan (skrivet för hand) lämnas det orört.
+          if ! grep -qx "## $version" CHANGELOG.md; then
+            prev=$(git tag -l 'v*' --sort=-v:refname | grep -A1 -x "$TAG" | sed -n 2p)
+            notes=$(gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+              -f tag_name="$TAG" ${prev:+-f previous_tag_name="$prev"} --jq .body)
+            entries=$(printf '%s\n' "$notes" | sed -nE '/@dependabot/d; s|^\* (.*) by @[^ ]+ in (https://github.com/[^ ]+/pull/([0-9]+))$|- \1 ([#\3](\2))|p')
+            [ -n "$entries" ] || entries="- Underhåll och beroendeuppdateringar."
+            { echo "# Ändringslogg"; echo; echo "## $version"; echo; printf '%s\n' "$entries"; echo
+              sed '1{/^# Ändringslogg$/d}' CHANGELOG.md | sed '/./,$!d'; } > /tmp/CHANGELOG.md
+            mv /tmp/CHANGELOG.md CHANGELOG.md
+          fi
+      - id: push
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "Sätt version till ${TAG#v}"
+            # main kan ha flyttat sig sedan checkout, försök igen ovanpå den.
+            ok=0
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then ok=1; break; fi
+              git pull --rebase origin main
+            done
+            [ "$ok" = 1 ] || { echo "::error::kunde inte pusha versionen till main"; exit 1; }
+          else
+            echo "main har redan version ${TAG#v}"
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  release:
+    name: GitHub-release
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+      - name: Configure credentials
+        uses: tracebit-com/tracebit-community-action@b149c6c24dbd25df59fe3c81419a96757a06a2e8
+        with:
+          api-token: ${{ secrets.SECURITY_API_TOKEN }}
+          profile: admin
+          profile-region: us-east-1
+          async: true
+      - name: Paketera (med den nya versionen)
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
           v=$(python3 -c "import json;print(json.load(open('custom_components/uppdrag/manifest.json'))['version'])")
-          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "Taggen ${GITHUB_REF_NAME} matchar inte manifest-versionen v$v"; exit 1; }
-      - name: Paketera
-        run: cd custom_components/uppdrag && zip -r ../../uppdrag.zip . -x "__pycache__/*" "*.pyc"
+          [ "v$v" = "$TAG" ] || { echo "::error::manifest har $v men taggen är $TAG"; exit 1; }
+          cd custom_components/uppdrag && zip -r ../../uppdrag.zip . -x "__pycache__/*" "*.pyc"
       - name: Skapa release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "${GITHUB_REF_NAME}" uppdrag.zip --generate-notes --title "${GITHUB_REF_NAME}"
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" uppdrag.zip --generate-notes --title "$TAG" --verify-tag

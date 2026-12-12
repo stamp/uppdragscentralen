@@ -250,8 +250,7 @@ Spelmotorn (`engine.py`) har inga HA-beroenden. Panelen är en vanlig web compon
 
 ### Släppa en ny version
 
-1. Höj `version` i `manifest.json` och `VERSION` i `const.py`, och lägg till en rubrik i `CHANGELOG.md`.
-2. Tagga: `git tag v0.1.1 && git push --tags`. Flödet *Release* kontrollerar att taggen matchar manifestet och skapar GitHub-releasen som HACS hämtar.
+Tagga bara: `git tag v0.3.0 && git push origin v0.3.0`. Flödet *Release* skriver versionen från taggen till `manifest.json` och `const.py` på main, lägger till ett avsnitt i `CHANGELOG.md` (mergade pull requests sedan förra taggen) och skapar GitHub-releasen med `uppdrag.zip`, som HACS laddar ner. Du behöver alltså inte höja versionen för hand. Taggen får vara vX.Y.Z.
 
 ### HACS
 
