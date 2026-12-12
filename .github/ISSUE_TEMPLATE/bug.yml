@@ -1,0 +1,23 @@
+name: Felrapport
+description: Något fungerar inte som det ska
+labels: [bug]
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Versioner
+      description: Home Assistant, Uppdragscentralen och om du använder HA-appen på Android eller iOS
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Vad hände, och vad väntade du dig?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Loggar
+      description: Inställningar > System > Loggar, filtrera på "uppdrag"
+      render: text

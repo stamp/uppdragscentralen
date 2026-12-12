@@ -1,0 +1,10 @@
+name: Önskemål
+description: Idé för ett nytt uppdrag, en ny funktion eller ett nytt utseende
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Vad skulle du vilja kunna göra?
+    validations:
+      required: true

@@ -1,0 +1,15 @@
+{
+  "domain": "uppdrag",
+  "name": "Uppdragscentralen",
+  "after_dependencies": ["mobile_app", "notify"],
+  "codeowners": ["@stamp"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
+  "documentation": "https://github.com/stamp/uppdragscentralen",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/stamp/uppdragscentralen/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

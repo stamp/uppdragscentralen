@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install ruff
+      - run: ruff check .
+      - run: ruff format --check .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntaxkontroll av panelen
+        run: node --check custom_components/uppdrag/frontend/uppdrag-panel.js
+      - name: Validera JSON och YAML
+        run: |
+          pip install pyyaml
+          python - <<'PY'
+          import glob, json, yaml
+          for f in glob.glob("**/*.json", recursive=True):
+              json.load(open(f, encoding="utf-8"))
+          yaml.safe_load(open("custom_components/uppdrag/services.yaml", encoding="utf-8"))
+          for f in glob.glob(".github/**/*.y*ml", recursive=True):
+              yaml.safe_load(open(f, encoding="utf-8"))
+          print("JSON och YAML ok")
+          PY
+      - name: Versionen i manifest och ändringsloggen stämmer
+        run: |
+          v=$(python -c "import json;print(json.load(open('custom_components/uppdrag/manifest.json'))['version'])")
+          c=$(python -c "import custom_components.uppdrag.const" 2>/dev/null || true)
+          grep -q "^## $v" CHANGELOG.md || { echo "CHANGELOG.md saknar rubriken '## $v'"; exit 1; }
+          grep -q "VERSION = \"$v\"" custom_components/uppdrag/const.py || { echo "const.py VERSION skiljer sig från manifest ($v)"; exit 1; }
+
+  engine:
+    name: Spelmotor (utan Home Assistant)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m unittest discover -s tests -v
+
+  integration:
+    name: Integrationstester (riktig Home Assistant)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements_test.txt
+      - run: pip install -r requirements_test.txt
+      - run: pytest -q

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 512" width="1280" height="512">
+  <rect width="1280" height="512" rx="116" fill="#0E1233"/>
+  <g transform="translate(56 56) scale(.8789)">
+    <svg viewBox="0 0 512 512" width="512" height="512">
+      <defs>
+        <clipPath id="clip"><rect width="512" height="512" rx="116"/></clipPath>
+        <radialGradient id="glow" cx="50%" cy="58%" r="60%"><stop offset="0" stop-color="#2B3FB8"/><stop offset="1" stop-color="#0E1233"/></radialGradient>
+      </defs>
+      <g clip-path="url(#clip)">
+        <rect width="512" height="512" fill="url(#glow)"/>
+        <g fill="none" stroke="#3DF2C0" stroke-width="9"><circle cx="256" cy="300" r="92" opacity=".75"/><circle cx="256" cy="300" r="164" opacity=".45"/><circle cx="256" cy="300" r="236" opacity=".25"/></g>
+        <polygon points="402,70 414,104 450,108 422,130 432,166 402,146 372,166 382,130 354,108 390,104" fill="#FFD23F" stroke="#0E1233" stroke-width="6" stroke-linejoin="round"/>
+        <g transform="rotate(38 256 270)">
+          <path d="M196 300 L132 372 L132 414 L196 358 Z" fill="#FF5DA2" stroke="#0E1233" stroke-width="8" stroke-linejoin="round"/>
+          <path d="M316 300 L380 372 L380 414 L316 358 Z" fill="#FF5DA2" stroke="#0E1233" stroke-width="8" stroke-linejoin="round"/>
+          <path d="M226 352 Q256 468 286 352 Z" fill="#FFD23F" stroke="#0E1233" stroke-width="8" stroke-linejoin="round"/>
+          <path d="M256 78 C306 128 322 204 322 282 L322 356 L190 356 L190 282 C190 204 206 128 256 78 Z" fill="#fff" stroke="#0E1233" stroke-width="10" stroke-linejoin="round"/>
+          <circle cx="256" cy="206" r="36" fill="#5B8CFF" stroke="#0E1233" stroke-width="10"/>
+          <path d="M190 318 H322" stroke="#0E1233" stroke-width="8" stroke-linecap="round"/>
+        </g>
+      </g>
+    </svg>
+  </g>
+  <text x="560" y="262" font-family="DejaVu Sans, Verdana, sans-serif" font-weight="700" font-size="104" fill="#fff">Uppdrags-</text>
+  <text x="560" y="372" font-family="DejaVu Sans, Verdana, sans-serif" font-weight="700" font-size="104" fill="#3DF2C0">centralen</text>
+  <text x="564" y="132" font-family="DejaVu Sans, Verdana, sans-serif" font-weight="700" font-size="34" letter-spacing="6" fill="#B9C2FF">HOME ASSISTANT</text>
+</svg>

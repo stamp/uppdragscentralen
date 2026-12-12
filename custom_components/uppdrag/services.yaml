@@ -1,0 +1,144 @@
+create_quest:
+  fields:
+    title:
+      required: true
+      example: "Töm diskmaskinen"
+      selector:
+        text:
+    points:
+      required: true
+      example: 10
+      selector:
+        number:
+          min: 1
+          max: 1000
+          mode: box
+    description:
+      selector:
+        text:
+    icon:
+      default: star
+      selector:
+        select:
+          options: [star, dishwasher, laundry, trash, plant, dog, vacuum, bed, table, snow, bolt]
+    kids:
+      description: Barnens namn eller användar-id. Tomt = alla barn.
+      example: ["Elin"]
+      selector:
+        object:
+    expires_in:
+      description: Hur länge uppdraget är öppet. Tomt = tills någon tar det.
+      selector:
+        duration:
+    verify_entity_id:
+      description: Sensor som bevisar att uppdraget är gjort, t.ex. diskmaskinens dörrkontakt.
+      selector:
+        entity:
+    verify_state:
+      default: "on"
+      example: "on"
+      selector:
+        text:
+    unique_key:
+      description: Förhindrar dubbletter. Finns redan ett aktivt uppdrag med samma nyckel skapas inget nytt.
+      example: dishwasher
+      selector:
+        text:
+    source:
+      selector:
+        text:
+claim_quest:
+  fields:
+    quest_id:
+      required: true
+      selector:
+        text:
+    kid:
+      description: Behövs bara när anropet inte kommer från ett barns egen användare (skript, fysisk knapp).
+      selector:
+        text:
+complete_quest:
+  fields:
+    quest_id:
+      required: true
+      selector:
+        text:
+    kid:
+      selector:
+        text:
+approve_quest:
+  fields:
+    quest_id:
+      required: true
+      selector:
+        text:
+reject_quest:
+  fields:
+    quest_id:
+      required: true
+      selector:
+        text:
+    reason:
+      selector:
+        text:
+cancel_quest:
+  fields:
+    quest_id:
+      selector:
+        text:
+    unique_key:
+      selector:
+        text:
+    reason:
+      selector:
+        text:
+payout:
+  fields:
+    kid:
+      required: true
+      selector:
+        text:
+    amount:
+      description: Tomt = hela saldot.
+      selector:
+        number:
+          min: 1
+          max: 10000
+          mode: box
+adjust_points:
+  fields:
+    kid:
+      required: true
+      selector:
+        text:
+    points:
+      required: true
+      description: Negativt tal drar av poäng.
+      selector:
+        number:
+          min: -1000
+          max: 1000
+          mode: box
+    reason:
+      selector:
+        text:
+set_goal:
+  fields:
+    owner:
+      required: true
+      description: Barnets namn, eller "family" för familjemålet.
+      example: family
+      selector:
+        text:
+    title:
+      required: true
+      example: Pizzakväll
+      selector:
+        text:
+    target:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 10000
+          mode: box

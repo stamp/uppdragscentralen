@@ -1,0 +1,66 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Uppdragscentralen",
+        "description": "Barnens uppdrag och veckopeng. Efter installationen väljer du barn och föräldrar under Konfigurera."
+      }
+    },
+    "abort": {
+      "already_configured": "Uppdragscentralen är redan installerad"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Uppdragscentralen",
+        "description": "Barn och föräldrar är Home Assistant-användare. Barnen behöver eget konto och HA-appen för att få notiser.",
+        "data": {
+          "kids": "Barn",
+          "parents": "Föräldrar (godkänner och betalar ut)",
+          "quiet_start": "Tysta timmar börjar",
+          "quiet_end": "Tysta timmar slutar",
+          "max_push_per_day": "Max antal notiser om nya uppdrag per barn och dag (0 = obegränsat)"
+        }
+      }
+    }
+  },
+  "services": {
+    "create_quest": {
+      "name": "Skapa uppdrag",
+      "description": "Skapar ett uppdrag och skickar notis till barnen."
+    },
+    "claim_quest": {
+      "name": "Ta uppdrag",
+      "description": "Barnet tar ett öppet uppdrag. Först till kvarn."
+    },
+    "complete_quest": {
+      "name": "Markera klart",
+      "description": "Barnet säger att uppdraget är gjort. Sensor eller förälder godkänner."
+    },
+    "approve_quest": {
+      "name": "Godkänn uppdrag",
+      "description": "Förälder godkänner och poängen går till barnet."
+    },
+    "reject_quest": {
+      "name": "Avslå uppdrag",
+      "description": "Skickar tillbaka uppdraget till barnet med en kommentar."
+    },
+    "cancel_quest": {
+      "name": "Avbryt uppdrag",
+      "description": "Tar bort ett aktivt uppdrag, via id eller unique_key."
+    },
+    "payout": {
+      "name": "Betala ut",
+      "description": "Drar av poäng från saldot när veckopengen betalats ut."
+    },
+    "adjust_points": {
+      "name": "Justera poäng",
+      "description": "Lägger till eller drar av poäng manuellt."
+    },
+    "set_goal": {
+      "name": "Sätt mål",
+      "description": "Sätter ett sparmål för ett barn eller familjemålet."
+    }
+  }
+}

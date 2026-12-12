@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Uppdragscentralen (Quest Center)",
+        "description": "Chores and allowance quests for kids. After installing, pick kids and parents under Configure."
+      }
+    },
+    "abort": {
+      "already_configured": "Quest Center is already installed"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Quest Center",
+        "description": "Kids and parents are Home Assistant users. Kids need their own account and the HA app to get notifications.",
+        "data": {
+          "kids": "Kids",
+          "parents": "Parents (approve and pay out)",
+          "quiet_start": "Quiet hours start",
+          "quiet_end": "Quiet hours end",
+          "max_push_per_day": "Max new-quest notifications per kid per day (0 = unlimited)"
+        }
+      }
+    }
+  },
+  "services": {
+    "create_quest": {"name": "Create quest", "description": "Creates a quest and notifies the kids."},
+    "claim_quest": {"name": "Claim quest", "description": "A kid claims an open quest. First come, first served."},
+    "complete_quest": {"name": "Mark done", "description": "A kid says the quest is done. A sensor or a parent approves."},
+    "approve_quest": {"name": "Approve quest", "description": "A parent approves and the points go to the kid."},
+    "reject_quest": {"name": "Reject quest", "description": "Sends the quest back to the kid with a note."},
+    "cancel_quest": {"name": "Cancel quest", "description": "Removes an active quest by id or unique_key."},
+    "payout": {"name": "Pay out", "description": "Deducts points from the balance when allowance has been paid."},
+    "adjust_points": {"name": "Adjust points", "description": "Adds or removes points manually."},
+    "set_goal": {"name": "Set goal", "description": "Sets a savings goal for a kid or the family goal."}
+  }
+}
