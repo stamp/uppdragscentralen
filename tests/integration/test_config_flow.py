@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from homeassistant import config_entries
 from homeassistant.auth.const import GROUP_ID_USER
+from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
@@ -14,6 +15,7 @@ from custom_components.uppdrag.const import DOMAIN
 @pytest.fixture(autouse=True)
 def no_frontend(hass: HomeAssistant):
     hass.config.components.update({"frontend", "panel_custom"})
+    hass.data[DATA_EXTRA_MODULE_URL] = set()
     with (
         patch("homeassistant.components.panel_custom.async_register_panel", AsyncMock()),
         patch("homeassistant.components.frontend.async_remove_panel"),

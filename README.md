@@ -40,6 +40,27 @@ Tryck **Konfigurera** på integrationen och välj:
 
 Barn som inte ska ha tillgång till resten av HA: ge deras användare inga adminrättigheter och dölj andra paneler i användarens profil.
 
+## Dashboardkort
+
+Uppdragen kan ligga på en vanlig dashboard, till exempel som startsida i appen, bredvid lampor och andra kort. Kortet laddas automatiskt när integrationen är installerad, så du behöver inte lägga till någon resurs. Ladda om sidan (eller appen) efter uppdateringen.
+
+Lägg till kortet i dashboardens redigeringsläge: **Lägg till kort > Uppdragscentralen**, eller i YAML:
+
+```yaml
+type: custom:uppdrag-card
+```
+
+Kortet visar barnvy för barn och föräldravy (godkänn/avslå, utbetalning) för föräldrar, beroende på vem som är inloggad. Tryck på **Öppna hela Rymdbasen** för panelen med allt.
+
+| Alternativ | Standard | Vad |
+|---|---|---|
+| `view` | `auto` | `auto`, `kid` eller `parent` |
+| `max_rows` | `3` | Antal extra uppdrag under det huvudsakliga |
+| `show_goal` | `true` | Visa målraketen |
+| `title` | | Valfri rubrik ovanför kortet |
+
+Exempel på en startsida i en sektionsvy: lägg uppdragskortet överst och därefter vanliga kort, t.ex. ett `light`-kort eller en rad med knappar för rummets lampor.
+
 ## Så fungerar ett uppdrag
 
 ```

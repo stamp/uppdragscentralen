@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 DOMAIN = "uppdrag"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 STORAGE_KEY = "uppdrag.data"
 STORAGE_VERSION = 1
 
 PANEL_URL = "uppdrag"
 STATIC_URL = "/uppdrag_static"
+CARD_URL = f"{STATIC_URL}/uppdrag-card.js"
 
 CONF_KIDS = "kids"
 CONF_PARENTS = "parents"

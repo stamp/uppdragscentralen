@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.auth.const import GROUP_ID_USER
+from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.setup import async_setup_component
@@ -51,6 +52,7 @@ class Env:
 async def env(hass: HomeAssistant, hass_admin_user):
     # Frontend och panel startas inte i testet, bara registreringen kontrolleras.
     hass.config.components.update({"frontend", "panel_custom"})
+    hass.data[DATA_EXTRA_MODULE_URL] = set()
     assert await async_setup_component(hass, "http", {"http": {}})
     kid = await hass.auth.async_create_user("Elin", group_ids=[GROUP_ID_USER])
     sib = await hass.auth.async_create_user("Syskon", group_ids=[GROUP_ID_USER])
@@ -81,6 +83,7 @@ async def env(hass: HomeAssistant, hass_admin_user):
 async def test_setup_registers_panel_services_and_sensors(env: Env):
     hass = env.hass
     assert env.register_panel.await_count == 1
+    assert any(url.startswith("/uppdrag_static/uppdrag-card.js") for url in hass.data[DATA_EXTRA_MODULE_URL])
     assert env.register_panel.await_args.kwargs["frontend_url_path"] == "uppdrag"
     for service in ("create_quest", "claim_quest", "complete_quest", "approve_quest", "payout", "set_goal"):
         assert hass.services.has_service(DOMAIN, service)
@@ -316,4 +319,5 @@ async def test_unload_removes_panel_and_keeps_data(env: Env, hass: HomeAssistant
     assert await hass.config_entries.async_unload(env.entry.entry_id)
     await hass.async_block_till_done()
     assert env.remove_panel.called
+    assert not hass.data[DATA_EXTRA_MODULE_URL]
     assert quest_id  # sparat via Store vid avlastning

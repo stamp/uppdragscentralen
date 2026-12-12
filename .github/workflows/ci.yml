@@ -32,7 +32,9 @@ jobs:
         with:
           node-version: "22"
       - name: Syntaxkontroll av panelen
-        run: node --check custom_components/uppdrag/frontend/uppdrag-panel.js
+        run: |
+          node --check custom_components/uppdrag/frontend/uppdrag-panel.js
+          node --check custom_components/uppdrag/frontend/uppdrag-card.js
       - name: Validera JSON och YAML
         run: |
           pip install pyyaml
