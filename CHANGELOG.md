@@ -1,5 +1,9 @@
 # Ändringslogg
 
+## 0.3.0
+
+- Underhåll och beroendeuppdateringar.
+
 ## 0.2.1
 - Kortet har nu en grafisk editor (rubrik, vy, antal uppdrag, målraket) i dashboardens redigeringsläge.
 
