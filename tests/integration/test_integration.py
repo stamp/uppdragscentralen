@@ -330,7 +330,8 @@ async def test_parent_is_a_player_and_an_admin(env: Env):
     await env.call("claim_quest", {"quest_id": quest_id}, user=env.parent)
     assert env.manager.engine.get(quest_id)["claimed_by"] == env.parent.id
     await env.call("complete_quest", {"quest_id": quest_id}, user=env.parent)
-    await env.call("approve_quest", {"quest_id": quest_id}, user=env.parent)
+    # ingen godkännare behövs för en förälder
+    assert env.manager.engine.get(quest_id)["state"] == "approved"
     assert env.balance(env.parent) == 20
     sensor = env.hass.states.get("sensor.uppdragscentralen_test_admin_saldo") or next(
         s for s in env.hass.states.async_all("sensor") if s.name.endswith("saldo") and s.state == "20"
@@ -375,7 +376,7 @@ async def test_parent_can_still_act_for_a_kid_by_naming_them(env: Env):
     assert env.manager.engine.get(quest_id)["claimed_by"] == env.kid.id
 
 
-async def test_waiting_notification_skips_the_parent_who_did_it_when_others_exist(env: Env):
+async def test_parent_quest_is_approved_without_anyone_else(env: Env):
     hass = env.hass
     other = await hass.auth.async_create_user("Mamma", group_ids=[GROUP_ID_USER])
     hass.config_entries.async_update_entry(
@@ -386,15 +387,57 @@ async def test_waiting_notification_skips_the_parent_who_did_it_when_others_exis
         MockConfigEntry(domain="mobile_app", data={"user_id": user.id, "device_name": device}).add_to_hass(hass)
     pappa = async_mock_service(hass, "notify", "mobile_app_pappas_mobil")
     mamma = async_mock_service(hass, "notify", "mobile_app_mammas_mobil")
-    quest_id = await env.create()
+    quest_id = await env.create(points=7)
     await hass.async_block_till_done()
     pappa.clear()
     mamma.clear()
     await env.call("claim_quest", {"quest_id": quest_id}, user=env.parent)
     await env.call("complete_quest", {"quest_id": quest_id}, user=env.parent)
     await hass.async_block_till_done()
-    approve = [
-        c for c in mamma if c.data["data"].get("actions", [{}])[0].get("action", "").startswith("UPPDRAG_APPROVE")
-    ]
-    assert len(approve) == 1
-    assert not [c for c in pappa if "APPROVE" in str(c.data)]
+    quest = env.manager.engine.get(quest_id)
+    assert quest["state"] == "approved" and quest["approved_by"] == env.parent.id
+    assert env.balance(env.parent) == 7
+    assert not [c for c in pappa + mamma if "APPROVE" in str(c.data)]
+
+
+async def test_kid_still_needs_approval(env: Env):
+    quest_id = await env.create()
+    await env.call("claim_quest", {"quest_id": quest_id}, user=env.kid)
+    await env.call("complete_quest", {"quest_id": quest_id}, user=env.kid)
+    assert env.manager.engine.get(quest_id)["state"] == "waiting"
+
+
+async def test_notification_has_done_button_that_claims_and_completes(env: Env):
+    hass = env.hass
+    MockConfigEntry(domain="mobile_app", data={"user_id": env.kid.id, "device_name": "Elins mobil"}).add_to_hass(hass)
+    calls = async_mock_service(hass, "notify", "mobile_app_elins_mobil")
+    quest_id = await env.create()
+    await hass.async_block_till_done()
+    actions = {a["action"]: a["title"] for a in calls[0].data["data"]["actions"]}
+    assert actions[f"UPPDRAG_DONE_{quest_id}"] == "Klart"
+    hass.bus.async_fire(
+        "mobile_app_notification_action",
+        {"action": f"UPPDRAG_DONE_{quest_id}"},
+        context=Context(user_id=env.kid.id),
+    )
+    await hass.async_block_till_done()
+    quest = env.manager.engine.get(quest_id)
+    assert quest["claimed_by"] == env.kid.id and quest["state"] == "waiting"
+
+
+async def test_done_button_after_claim_and_for_parent(env: Env):
+    hass = env.hass
+    q1 = await env.create()
+    await env.call("claim_quest", {"quest_id": q1}, user=env.kid)
+    hass.bus.async_fire(
+        "mobile_app_notification_action", {"action": f"UPPDRAG_DONE_{q1}"}, context=Context(user_id=env.kid.id)
+    )
+    await hass.async_block_till_done()
+    assert env.manager.engine.get(q1)["state"] == "waiting"
+    q2 = await env.create(points=5, unique_key="b")
+    hass.bus.async_fire(
+        "mobile_app_notification_action", {"action": f"UPPDRAG_DONE_{q2}"}, context=Context(user_id=env.parent.id)
+    )
+    await hass.async_block_till_done()
+    assert env.manager.engine.get(q2)["state"] == "approved"
+    assert env.balance(env.parent) == 5

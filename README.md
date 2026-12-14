@@ -70,7 +70,7 @@ skapas ──► öppet ──► taget ──► väntar på godkännande ─�
 ```
 
 - **Först till kvarn.** När ett barn tar uppdraget försvinner notisen hos de andra.
-- **Sensor först, annars förälder.** Ett uppdrag kan ha en verifieringsregel (t.ex. diskmaskinens dörrkontakt blir `on`). Öppnas dörren efter att barnet tagit uppdraget godkänns det direkt. Utan sensor, eller om barnet trycker "slutfört" först, får föräldern en notis med knapparna **Godkänn** / **Inte klart**.
+- **Sensor först, annars förälder.** Ett uppdrag kan ha en verifieringsregel (t.ex. diskmaskinens dörrkontakt blir `on`). Öppnas dörren efter att barnet tagit uppdraget godkänns det direkt. Utan sensor, eller om ett barn trycker "slutfört" först, får föräldern en notis med knapparna **Godkänn** / **Inte klart**.
 - **Sensorn före barnet.** Om dörren öppnas innan någon tagit uppdraget vet vi inte vem som gjorde det. Uppdraget stannar öppet, men den som tar det efteråt måste godkännas av en förälder.
 - **Dubbletter.** Ange `unique_key` i automationen. Finns redan ett aktivt uppdrag med samma nyckel skapas inget nytt.
 - **Utgångstid.** `expires_in` stänger öppna uppdrag som ingen tagit.
@@ -229,13 +229,13 @@ Ett uppdrag till bara ett barn: lägg till `kids: [Elin]` (namn eller användar-
 
 ## Notiser
 
-Notiserna går via HA-appen (`notify.mobile_app_*`), till de enheter som är registrerade på barnets användare. Nya uppdrag har knappen **Jag tar det!**, föräldrar får **Godkänn** och **Inte klart**. Notiser om nya uppdrag respekterar tysta timmar och dagsgränsen; uppdraget syns alltid i panelen.
+Notiserna går via HA-appen (`notify.mobile_app_*`), till de enheter som är registrerade på barnets användare. Nya uppdrag har knapparna **Jag tar det!** och **Klart** (om man glömde ta uppdraget: det tas och markeras klart i ett steg), föräldrar får **Godkänn** och **Inte klart**. Notiser om nya uppdrag respekterar tysta timmar och dagsgränsen; uppdraget syns alltid i panelen.
 
 ## Data och säkerhet
 
 - Allt sparas lokalt i `/config/.storage/uppdrag.data` och följer med i HA-backuper.
 - Panelen laddar inga externa filer eller typsnitt.
-- Spelare (barn och föräldrar) kan bara ta och slutföra uppdrag åt sig själva. Godkänna, avbryta, betala ut, justera och sätta mål kräver förälder (eller en automation/skript, som saknar användare). En förälder kan godkänna sitt eget uppdrag, men godkännandenotisen går då till de andra föräldrarna om det finns några.
+- Spelare (barn och föräldrar) kan bara ta och slutföra uppdrag åt sig själva. Godkänna, avbryta, betala ut, justera och sätta mål kräver förälder (eller en automation/skript, som saknar användare). Uppdrag som en förälder gör godkänns direkt, utan att någon annan behöver godkänna.
 
 ## Utveckling
 

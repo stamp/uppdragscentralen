@@ -134,6 +134,10 @@ class UppdragManager:
         """Barn och föräldrar kan båda ta uppdrag och samla poäng."""
         return user_id in self.kids
 
+    def is_parent_id(self, user_id: str | None) -> bool:
+        """Spelare som är förälder (listad som förälder i inställningarna)."""
+        return self.kids.get(user_id or "", {}).get("role") == "parent"
+
     async def is_parent(self, user_id: str | None) -> bool:
         """Automationer och skript (inget användar-id) räknas som föräldrar."""
         if user_id is None:
@@ -209,6 +213,9 @@ class UppdragManager:
         quest = self._run(self.engine.complete, quest_id, kid, dt_util.utcnow())
         self._fire("completed", quest)
         self._changed({"event": "completed", "quest_id": quest_id, "kid_id": kid})
+        if self.is_parent_id(kid):
+            # Föräldrar behöver inte godkännas av någon annan.
+            return await self.async_approve(quest_id, kid)
         await self._notify_parents_waiting(quest)
         return quest
 
@@ -420,7 +427,10 @@ class UppdragManager:
             f"+{quest['points']} poäng. Först till kvarn!",
             {
                 "tag": self._tag(quest, "new"),
-                "actions": [{"action": f"{ACTION_PREFIX}CLAIM_{quest['id']}", "title": "Jag tar det!"}],
+                "actions": [
+                    {"action": f"{ACTION_PREFIX}CLAIM_{quest['id']}", "title": "Jag tar det!"},
+                    {"action": f"{ACTION_PREFIX}DONE_{quest['id']}", "title": "Klart"},
+                ],
             },
         )
 
@@ -464,6 +474,12 @@ class UppdragManager:
         try:
             if verb == "CLAIM" and self.is_player(user_id):
                 await self.async_claim(quest_id, user_id)
+            elif verb == "DONE" and self.is_player(user_id):
+                # "Klart" direkt från notisen, även om man glömde ta uppdraget.
+                quest = self.engine.get(quest_id)
+                if quest and quest["state"] == OPEN:
+                    await self.async_claim(quest_id, user_id)
+                await self.async_complete(quest_id, user_id)
             elif verb in ("APPROVE", "REJECT") and await self.is_parent(user_id):
                 if verb == "APPROVE":
                     await self.async_approve(quest_id, user_id)

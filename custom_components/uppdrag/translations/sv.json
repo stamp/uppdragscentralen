@@ -36,7 +36,7 @@
     },
     "complete_quest": {
       "name": "Markera klart",
-      "description": "Barnet säger att uppdraget är gjort. Sensor eller förälder godkänner."
+      "description": "Barnet säger att uppdraget är gjort. Sensor eller förälder godkänner. Föräldrars egna uppdrag godkänns direkt."
     },
     "approve_quest": {
       "name": "Godkänn uppdrag",
