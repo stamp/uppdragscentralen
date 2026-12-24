@@ -75,11 +75,11 @@ h2.sec{font-size:16px;color:#B9C2FF;margin-top:4px}
 .item{display:flex;align-items:center;gap:12px;background:#151A4E;border-radius:16px;padding:8px 12px}
 .item .ico{width:40px;height:40px;flex:none;border-radius:50%;background:#D9DCEF;display:flex;align-items:center;justify-content:center}
 .item .ico svg{width:26px;height:26px;filter:invert(0)}
-.item{min-height:62px;box-sizing:border-box}
-.item .t{flex:1;min-width:0}
+.item{display:grid;grid-template-columns:40px minmax(0,1fr) auto;column-gap:12px;row-gap:8px;align-content:center;align-items:center;min-height:104px;box-sizing:border-box}
+.item .t{min-width:0}
 .item .t b{display:block;font-size:16px}
-.item .t b,.item .t .small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.btns{display:flex;gap:6px;flex:none;align-items:center}
+.item .t b,.item .t .small{display:block;overflow-wrap:anywhere}
+.btns{grid-column:2/4;display:flex;gap:8px}.btns .btn{flex:1}
 .pts{font-weight:800;font-size:18px;color:#FFD23F}
 .bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#2A3280;gap:2px;margin:8px 0}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-weight:800;font-size:12px;color:#E1E8FF}
@@ -355,13 +355,13 @@ class UppdragPanel extends HTMLElement {
     let meta, buttons = "";
     if (q.state === "open") {
       meta = `${q.description || "Först till kvarn!"}${left ? ` · ${left}` : ""}`;
-      buttons = `<button class="btn s" data-act="claim" data-id="${esc(q.id)}">Ta</button>`;
+      buttons = `<button class="btn s" data-act="claim" data-id="${esc(q.id)}">Ta uppdraget</button>`;
     } else if (q.mine && q.state === "claimed") {
       meta = q.reject_count && q.note ? `Inte godkänt än: ${q.note}` : "Du har uppdraget";
-      buttons = `<button class="btn y s" data-act="complete" data-id="${esc(q.id)}">Klart</button><button class="btn g s" data-act="release" data-id="${esc(q.id)}" title="Lämna tillbaka uppdraget" aria-label="Lämna tillbaka uppdraget">Lämna</button>`;
+      buttons = `<button class="btn y s" data-act="complete" data-id="${esc(q.id)}">Klart</button><button class="btn g s" data-act="release" data-id="${esc(q.id)}" title="Lämna tillbaka uppdraget" aria-label="Lämna tillbaka uppdraget">Lämna tillbaka</button>`;
     } else if (q.mine) meta = "Väntar på godkännande";
     else meta = `${q.claimed_by_name || "Någon"} har uppdraget`;
-    return `<div class="item"><div class="ico">${icon(q.icon)}</div><div class="t"><b>${esc(q.title)}</b><span class="small">${esc(meta)}</span></div><span class="pts">+${q.points}</span><div class="btns">${buttons}</div></div>`;
+    return `<div class="item"><div class="ico">${icon(q.icon)}</div><div class="t"><b>${esc(q.title)}</b><span class="small">${esc(meta)}</span></div><span class="pts">+${q.points}</span>${buttons ? `<div class="btns">${buttons}</div>` : ""}</div>`;
   }
 
   _parentView(s, toggle) {
