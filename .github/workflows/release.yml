@@ -116,4 +116,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" uppdrag.zip --generate-notes --title "$TAG" --verify-tag
+        run: |
+          # En release kan redan ha skapats för hand i GitHub: lägg då bara till zip-filen.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" uppdrag.zip --clobber
+          else
+            gh release create "$TAG" uppdrag.zip --generate-notes --title "$TAG" --verify-tag
+          fi
