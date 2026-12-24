@@ -174,6 +174,17 @@ class QuestEngine:
         quest["claimed_at"] = iso(now)
         return quest
 
+    def release(self, quest_id: str, kid: str, now: datetime) -> dict[str, Any]:
+        """Spelaren lämnar tillbaka ett uppdrag hen tagit, så att någon annan kan ta det."""
+        quest = self._get(quest_id)
+        if quest["state"] != CLAIMED or quest["claimed_by"] != kid:
+            raise QuestError("not_yours", "Du har inte det här uppdraget just nu")
+        quest["state"] = OPEN
+        quest["claimed_by"] = None
+        quest["claimed_at"] = None
+        quest["completed_at"] = None
+        return quest
+
     def complete(self, quest_id: str, kid: str, now: datetime) -> dict[str, Any]:
         """Barnet säger 'klart'. Utan sensor-bevis går uppdraget till en förälder."""
         quest = self._get(quest_id)

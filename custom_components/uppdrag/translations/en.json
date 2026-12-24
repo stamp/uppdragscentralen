@@ -28,6 +28,7 @@
   "services": {
     "create_quest": {"name": "Create quest", "description": "Creates a quest and notifies the kids."},
     "claim_quest": {"name": "Claim quest", "description": "A kid claims an open quest. First come, first served."},
+    "release_quest": {"name": "Give back quest", "description": "A player hands back a quest they claimed so someone else can take it."},
     "complete_quest": {"name": "Mark done", "description": "A kid says the quest is done. A sensor or a parent approves."},
     "approve_quest": {"name": "Approve quest", "description": "A parent approves and the points go to the kid."},
     "reject_quest": {"name": "Reject quest", "description": "Sends the quest back to the kid with a note."},

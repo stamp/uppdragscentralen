@@ -82,6 +82,7 @@ skapas ──► öppet ──► taget ──► väntar på godkännande ─�
 |---|---|---|
 | `uppdrag.create_quest` | förälder/automation | Skapar uppdrag. Fält: `title`, `points`, `description`, `icon`, `kids`, `expires_in`, `verify_entity_id`, `verify_state`, `unique_key`. Returnerar `quest_id` och `created`. |
 | `uppdrag.claim_quest` | spelare (barn och föräldrar) | Ta ett uppdrag. Skript och fysiska knappar anger `kid` (namn). |
+| `uppdrag.release_quest` | spelare | Lämna tillbaka ett uppdrag du tagit (och inte gjort klart), så att någon annan kan ta det. |
 | `uppdrag.complete_quest` | spelare | Säg att det är klart. |
 | `uppdrag.approve_quest` / `reject_quest` | förälder | Godkänn eller skicka tillbaka med kommentar. |
 | `uppdrag.cancel_quest` | förälder/automation | Ta bort via `quest_id` eller `unique_key`. |

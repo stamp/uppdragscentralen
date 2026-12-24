@@ -441,3 +441,35 @@ async def test_done_button_after_claim_and_for_parent(env: Env):
     await hass.async_block_till_done()
     assert env.manager.engine.get(q2)["state"] == "approved"
     assert env.balance(env.parent) == 5
+
+
+async def test_release_quest_gives_it_back_and_renotifies(env: Env):
+    hass = env.hass
+    MockConfigEntry(domain="mobile_app", data={"user_id": env.sib.id, "device_name": "Syskons mobil"}).add_to_hass(hass)
+    calls = async_mock_service(hass, "notify", "mobile_app_syskons_mobil")
+    quest_id = await env.create()
+    await hass.async_block_till_done()
+    await env.call("claim_quest", {"quest_id": quest_id}, user=env.kid)
+    calls.clear()
+    # någon annan kan inte lämna tillbaka det
+    with pytest.raises(ServiceValidationError):
+        await env.call("release_quest", {"quest_id": quest_id}, user=env.sib)
+    await env.call("release_quest", {"quest_id": quest_id}, user=env.kid)
+    await hass.async_block_till_done()
+    quest = env.manager.engine.get(quest_id)
+    assert quest["state"] == "open" and quest["claimed_by"] is None
+    # uppdraget blir synligt för andra igen, med notis
+    assert any(c.data.get("title", "").startswith("Nytt uppdrag") for c in calls)
+    await env.call("claim_quest", {"quest_id": quest_id}, user=env.sib)
+    assert env.manager.engine.get(quest_id)["claimed_by"] == env.sib.id
+
+
+async def test_partial_payout_service(env: Env):
+    quest_id = await env.create(points=10)
+    await env.call("claim_quest", {"quest_id": quest_id}, user=env.kid)
+    await env.call("complete_quest", {"quest_id": quest_id}, user=env.kid)
+    await env.call("approve_quest", {"quest_id": quest_id}, user=env.parent)
+    await env.call("payout", {"kid": "Elin", "amount": 3}, user=env.parent)
+    assert env.balance(env.kid) == 7
+    await env.call("payout", {"kid": "Elin"}, user=env.parent)
+    assert env.balance(env.kid) == 0

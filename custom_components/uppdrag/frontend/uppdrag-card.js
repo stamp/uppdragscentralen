@@ -71,6 +71,7 @@ h2,p{margin:0}
 .btn.g{background:transparent;border:2px solid #fff;color:#fff;box-shadow:none}
 .btn.s{flex:none;min-height:34px;font-size:13px;padding:0 12px}
 .item,.p-row{display:flex;align-items:center;gap:10px;background:#151A4E;border-radius:14px;padding:6px 10px}
+.item{min-height:52px;box-sizing:border-box}.item .t{flex:1;min-width:0}.item .t b,.item .t .small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.btns{display:flex;gap:6px;flex:none;align-items:center}
 .item .ico{width:34px;height:34px;flex:none;border-radius:50%;background:#D9DCEF;display:flex;align-items:center;justify-content:center}.item .ico svg{width:22px;height:22px}
 .t{flex:1;min-width:0}.t b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pts{font-weight:800;font-size:15px;color:#FFD23F}
@@ -212,13 +213,20 @@ class UppdragCard extends HTMLElement {
     const { act, id, kid } = el.dataset;
     if (act === "claim") this._svc("claim_quest", { quest_id: id });
     else if (act === "complete") this._svc("complete_quest", { quest_id: id });
+    else if (act === "release") this._svc("release_quest", { quest_id: id });
     else if (act === "approve") this._svc("approve_quest", { quest_id: id });
     else if (act === "reject") {
       const reason = window.prompt("Vad behöver göras bättre? (valfritt)");
       if (reason !== null) this._svc("reject_quest", { quest_id: id, reason });
     } else if (act === "payout") {
       const k = this._state.kids.find((x) => x.id === kid);
-      if (k && window.confirm(`Betala ut ${k.balance} poäng till ${k.name}?`)) this._svc("payout", { kid });
+      if (!k) return;
+      if (k.balance <= 0) { this._toast(`${k.name} har inga poäng att betala ut`); return; }
+      const answer = window.prompt(`Hur många poäng ska betalas ut till ${k.name}? (saldo ${k.balance})`, String(k.balance));
+      if (answer === null) return;
+      const amount = Number.parseInt(answer, 10);
+      if (!Number.isInteger(amount) || amount < 1 || amount > k.balance) { this._toast(`Skriv ett tal mellan 1 och ${k.balance}`); return; }
+      this._svc("payout", { kid, amount });
     } else if (act === "open") this._open();
   }
 
@@ -265,8 +273,7 @@ class UppdragCard extends HTMLElement {
     const gp = goal ? Math.min(1, k.balance / goal.target) : 0;
     const quests = s.quests.filter((q) => (q.state === "open" && q.can_claim) || q.claimed_by);
     const rank = (q) => (q.mine && q.state === "claimed" ? 0 : q.mine && q.state === "waiting" ? 1 : q.can_claim ? 2 : 9);
-    const main = [...quests].filter((q) => rank(q) < 9).sort((a, b) => rank(a) - rank(b))[0];
-    const rest = quests.filter((q) => q !== main).slice(0, Math.max(0, this._config.max_rows));
+    const list = [...quests].sort((a, b) => rank(a) - rank(b)).slice(0, Math.max(0, this._config.max_rows));
     const goalHtml = goal && this._config.show_goal
       ? `<div class="goal"><div class="row-h" style="display:flex;justify-content:space-between"><span class="small">Mål: ${esc(goal.title)}</span><span class="small">${k.balance} / ${goal.target}</span></div>
          <div class="gbar" id="gbar" data-p="${gp}"><div style="width:0"></div>${TINY_ROCKET.replace("<svg ", '<svg style="left:0" ')}</div></div>`
@@ -276,39 +283,22 @@ class UppdragCard extends HTMLElement {
         <div class="small">${k.xp_into} / ${k.xp_need} XP${k.streak ? ` · ${k.streak} dagar i rad` : ""}</div></div>
         <div class="coin" aria-label="${k.balance} poäng">${COIN}${k.balance}</div></div>
       ${goalHtml}
-      ${main ? this._signal(main, s.now) : `<div class="signal" style="--bg:#1A2060;--b:#3A45A8"><div class="radar"><i></i><i></i><i></i><div class="disc">${icon("star")}</div></div><div class="sig-body"><div class="label">RYMDBASEN LYSSNAR</div><h2>Inga signaler just nu</h2></div></div>`}
-      ${rest.map((q) => this._row(q)).join("")}`;
+      ${list.length ? list.map((q) => this._row(q, s.now)).join("") : `<div class="signal" style="--bg:#1A2060;--b:#3A45A8"><div class="radar"><i></i><i></i><i></i><div class="disc">${icon("star")}</div></div><div class="sig-body"><div class="label">RYMDBASEN LYSSNAR</div><h2>Inga signaler just nu</h2></div></div>`}`;
   }
 
-  _signal(q, now) {
+
+  _row(q, now) {
     const left = timeLeft(q.expires_at, now);
-    let label, bg, border, disc, sub, button, ico = icon(q.icon), radar = "";
+    let meta, buttons = "";
     if (q.state === "open") {
-      label = "INKOMMANDE SIGNAL"; bg = "#1A2060"; border = "#3DF2C0"; disc = "#fff";
-      sub = `${q.description || "Först till kvarn!"}${left ? ` · ${left}` : ""}`;
-      button = `<button class="btn" data-act="claim" data-id="${esc(q.id)}">Ta uppdraget</button>`;
-      radar = "<i></i><i></i><i></i>";
-    } else if (q.state === "claimed") {
-      label = "UPPDRAG PÅGÅR"; bg = "#2B3FB8"; border = "#9DB4FF"; disc = "#fff";
-      sub = q.reject_count && q.note ? `Inte godkänt än: ${q.note}` : q.has_verify ? "Rymdbasen märker själv när du är klar." : "Tryck när du är klar.";
-      button = `<button class="btn y" data-act="complete" data-id="${esc(q.id)}">Slutfört</button>`;
-    } else {
-      label = "VÄNTAR PÅ GODKÄNNANDE"; bg = "#4A3AA8"; border = "#B28CFF"; disc = "#B28CFF";
-      sub = "Mamma eller pappa har fått en notis.";
-      button = "";
-    }
-    return `<div class="signal" aria-live="polite" style="--bg:${bg};--b:${border}"><div class="radar">${radar}<div class="disc" style="--disc:${disc}">${ico}</div></div>
-      <div class="sig-body"><div class="label">${label}</div><h2>${esc(q.title)}</h2><p class="sub">${esc(sub)}</p>
-      <div class="act"><div class="chip">+${q.points}</div>${button}</div></div></div>`;
-  }
-
-  _row(q) {
-    let meta, button = "";
-    if (q.state === "open") { meta = q.description || "Först till kvarn!"; button = `<button class="btn s" data-act="claim" data-id="${esc(q.id)}">Ta</button>`; }
-    else if (q.mine && q.state === "claimed") { meta = "Du har uppdraget"; button = `<button class="btn y s" data-act="complete" data-id="${esc(q.id)}">Klart</button>`; }
-    else if (q.mine) meta = "Väntar på godkännande";
+      meta = `${q.description || "Först till kvarn!"}${left ? ` · ${left}` : ""}`;
+      buttons = `<button class="btn s" data-act="claim" data-id="${esc(q.id)}">Ta</button>`;
+    } else if (q.mine && q.state === "claimed") {
+      meta = q.reject_count && q.note ? `Inte godkänt än: ${q.note}` : "Du har uppdraget";
+      buttons = `<button class="btn y s" data-act="complete" data-id="${esc(q.id)}">Klart</button><button class="btn g s" data-act="release" data-id="${esc(q.id)}" title="Lämna tillbaka uppdraget" aria-label="Lämna tillbaka uppdraget">Lämna</button>`;
+    } else if (q.mine) meta = "Väntar på godkännande";
     else meta = `${q.claimed_by_name || "Någon"} har uppdraget`;
-    return `<div class="item"><div class="ico">${icon(q.icon)}</div><div class="t"><b>${esc(q.title)}</b><span class="small">${esc(meta)}</span></div><span class="pts">+${q.points}</span>${button}</div>`;
+    return `<div class="item"><div class="ico">${icon(q.icon)}</div><div class="t"><b>${esc(q.title)}</b><span class="small">${esc(meta)}</span></div><span class="pts">+${q.points}</span><div class="btns">${buttons}</div></div>`;
   }
 
   _waiting(s) {

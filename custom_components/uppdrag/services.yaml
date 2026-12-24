@@ -57,6 +57,16 @@ claim_quest:
       description: Behövs bara när anropet inte kommer från ett barns egen användare (skript, fysisk knapp).
       selector:
         text:
+release_quest:
+  fields:
+    quest_id:
+      required: true
+      selector:
+        text:
+    kid:
+      description: Behövs bara när anropet inte kommer från spelarens egen användare (skript, fysisk knapp).
+      selector:
+        text:
 complete_quest:
   fields:
     quest_id:

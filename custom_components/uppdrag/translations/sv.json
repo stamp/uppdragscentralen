@@ -34,6 +34,10 @@
       "name": "Ta uppdrag",
       "description": "Barnet tar ett öppet uppdrag. Först till kvarn."
     },
+    "release_quest": {
+      "name": "Lämna tillbaka uppdrag",
+      "description": "Spelaren lämnar tillbaka ett uppdrag hen tagit, så att någon annan kan ta det."
+    },
     "complete_quest": {
       "name": "Markera klart",
       "description": "Barnet säger att uppdraget är gjort. Sensor eller förälder godkänner. Föräldrars egna uppdrag godkänns direkt."

@@ -209,6 +209,14 @@ class UppdragManager:
         await self._clear_push(quest, exclude=[kid])
         return quest
 
+    async def async_release(self, quest_id: str, kid: str) -> dict[str, Any]:
+        quest = self._run(self.engine.release, quest_id, kid, dt_util.utcnow())
+        self._fire("released", quest, kid_id=kid, kid_name=self._kid_name(kid))
+        self._changed({"event": "released", "quest_id": quest_id, "kid_id": kid})
+        await self._clear_push(quest, tags=[self._tag(quest, "approve")], to_parents=True)
+        await self._notify_new(quest)
+        return quest
+
     async def async_complete(self, quest_id: str, kid: str) -> dict[str, Any]:
         quest = self._run(self.engine.complete, quest_id, kid, dt_util.utcnow())
         self._fire("completed", quest)

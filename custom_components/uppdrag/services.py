@@ -105,6 +105,10 @@ def async_register(hass: HomeAssistant) -> None:
         manager = get_manager(hass)
         await manager.async_complete(call.data["quest_id"], await _actor_kid(manager, call))
 
+    async def release_quest(call: ServiceCall) -> None:
+        manager = get_manager(hass)
+        await manager.async_release(call.data["quest_id"], await _actor_kid(manager, call))
+
     async def approve_quest(call: ServiceCall) -> None:
         manager = get_manager(hass)
         await manager.async_approve(call.data["quest_id"], await _require_parent(manager, call))
@@ -141,6 +145,7 @@ def async_register(hass: HomeAssistant) -> None:
     reg(DOMAIN, "create_quest", create_quest, CREATE_SCHEMA, supports_response=SupportsResponse.OPTIONAL)
     reg(DOMAIN, "claim_quest", claim_quest, CLAIM_SCHEMA)
     reg(DOMAIN, "complete_quest", complete_quest, CLAIM_SCHEMA)
+    reg(DOMAIN, "release_quest", release_quest, CLAIM_SCHEMA)
     reg(DOMAIN, "approve_quest", approve_quest, APPROVE_SCHEMA)
     reg(DOMAIN, "reject_quest", reject_quest, REJECT_SCHEMA)
     reg(DOMAIN, "cancel_quest", cancel_quest, CANCEL_SCHEMA)

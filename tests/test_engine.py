@@ -81,6 +81,34 @@ class QuestFlow(unittest.TestCase):
         eng.approve(q["id"], "parent", T0)
         self.assertEqual(eng.balance("a"), 10)
 
+    def test_release_returns_quest_to_open(self):
+        eng = make()
+        q, _ = eng.create("Disk", 10, T0)
+        eng.claim(q["id"], "a", T0)
+        with self.assertRaises(e.QuestError):
+            eng.release(q["id"], "b", T0)  # inte din
+        eng.release(q["id"], "a", T0)
+        self.assertEqual(q["state"], e.OPEN)
+        self.assertIsNone(q["claimed_by"])
+        self.assertIsNone(q["claimed_at"])
+        eng.claim(q["id"], "b", T0)  # någon annan kan ta det
+        eng.complete(q["id"], "b", T0)
+        with self.assertRaises(e.QuestError):
+            eng.release(q["id"], "b", T0)  # väntar på godkännande: går inte att lämna
+
+    def test_partial_payout(self):
+        eng = make()
+        q, _ = eng.create("Disk", 10, T0)
+        eng.claim(q["id"], "a", T0)
+        eng.complete(q["id"], "a", T0)
+        eng.approve(q["id"], "parent", T0)
+        eng.payout("a", 4, T0)
+        self.assertEqual(eng.balance("a"), 6)
+        with self.assertRaises(e.QuestError):
+            eng.payout("a", 7, T0)
+        eng.payout("a", None, T0)
+        self.assertEqual(eng.balance("a"), 0)
+
     def test_wrong_kid_cannot_complete(self):
         eng = make()
         q, _ = eng.create("Disk", 10, T0)
