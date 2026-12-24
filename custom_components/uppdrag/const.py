@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "uppdrag"
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 
 STORAGE_KEY = "uppdrag.data"
 STORAGE_VERSION = 1
