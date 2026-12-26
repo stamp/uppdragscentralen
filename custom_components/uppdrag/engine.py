@@ -11,6 +11,11 @@ import uuid
 from datetime import date, datetime, timedelta, tzinfo
 from typing import Any
 
+try:  # som del av integrationen
+    from .stats import MAX_HISTORY, history_row
+except ImportError:  # motorn testas fristående utan Home Assistant
+    from stats import MAX_HISTORY, history_row
+
 OPEN = "open"
 CLAIMED = "claimed"
 WAITING = "waiting"
@@ -71,7 +76,17 @@ class QuestEngine:
         self.data.setdefault("ledger", [])
         self.data.setdefault("goals", {})
         self.data.setdefault("push", {})
+        self.data.setdefault("history", [])
         self.tz = tz
+        self._backfill_history()
+
+    def _backfill_history(self) -> None:
+        """Ta med redan godkända uppdrag som ännu inte finns i historiken (t.ex. efter uppdatering)."""
+        known = {h["quest_id"] for h in self.data["history"]}
+        for quest in self.data["quests"].values():
+            if quest["state"] == APPROVED and quest["claimed_by"] and quest["id"] not in known:
+                self.data["history"].append(history_row(quest, quest.get("resolved_at") or quest["created_at"]))
+        self.data["history"].sort(key=lambda h: h["ts"])
 
     # ------------------------------------------------------------------ hjälp
     def _get(self, quest_id: str) -> dict[str, Any]:
@@ -202,6 +217,8 @@ class QuestEngine:
         quest["approved_by"] = by
         quest["resolved_at"] = iso(now)
         entry = self._entry(quest["claimed_by"], quest["points"], "earn", now, quest["id"], quest["title"])
+        self.data["history"].append(history_row(quest, iso(now)))
+        del self.data["history"][:-MAX_HISTORY]
         return quest, entry
 
     def reject(self, quest_id: str, reason: str, now: datetime) -> dict[str, Any]:

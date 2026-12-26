@@ -35,6 +35,7 @@ jobs:
         run: |
           node --check custom_components/uppdrag/frontend/uppdrag-panel.js
           node --check custom_components/uppdrag/frontend/uppdrag-card.js
+          node --check custom_components/uppdrag/frontend/uppdrag-stats-card.js
       - name: Validera JSON och YAML
         run: |
           pip install pyyaml

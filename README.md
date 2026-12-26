@@ -61,6 +61,24 @@ Kortet visar spelarvyn (uppdrag, poäng, mål) för alla som är med i spelet, o
 
 Exempel på en startsida i en sektionsvy: lägg uppdragskortet överst och därefter vanliga kort, t.ex. ett `light`-kort eller en rad med knappar för rummets lampor.
 
+## Statistik
+
+Fliken **Statistik** i panelen, och kortet `custom:uppdrag-stats-card` på en dashboard, visar hur uppdragen går: hur lång tid varje uppdrag tar (snitt, snabbast och vem som var snabbast), hur snabbt de tas, vem som gör vad, favoriter, vilka veckodagar det går bäst och de senaste åtta veckorna.
+
+- Alla spelare ser bara sin egen statistik. Föräldrar ser allt och kan filtrera på en person.
+- Tiden räknas från att uppdraget tas tills det markeras klart. Uppdrag som tas och klaras direkt (under 30 sekunder, till exempel via "Klart" i notisen) får ingen tid, men räknas ändå.
+- Historiken sparas separat från uppdragslistan och finns kvar även när gamla uppdrag rensas (högst 5000 godkända uppdrag). Redan godkända uppdrag tas med första gången.
+
+```yaml
+type: custom:uppdrag-stats-card
+```
+
+| Alternativ | Standard | Vad |
+|---|---|---|
+| `title` | | Valfri rubrik |
+| `rows` | `6` | Antal uppdrag i listan |
+| `show_quests`, `show_kids`, `show_weekdays`, `show_weeks` | `true` | Visa eller dölj delarna |
+
 ## Så fungerar ett uppdrag
 
 ```

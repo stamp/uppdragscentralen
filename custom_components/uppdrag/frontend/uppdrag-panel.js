@@ -85,7 +85,9 @@ h2.sec{font-size:16px;color:#B9C2FF;margin-top:4px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-weight:800;font-size:12px;color:#E1E8FF}
 .legend span{display:flex;align-items:center;gap:5px}.legend u{width:10px;height:10px;border-radius:50%;display:inline-block}
 .empty{text-align:center;color:#B9C2FF;font-weight:700;padding:18px 8px}
-.switch{align-self:flex-end;background:#1A2060;border:1px solid #3A45A8;border-radius:999px;padding:6px 14px;font-weight:800;font-size:13px}
+.nav{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.nav button{background:#1A2060;border:1px solid #3A45A8;border-radius:999px;padding:6px 14px;font-weight:800;font-size:13px}
+.nav button.on{background:#3DF2C0;border-color:#3DF2C0;color:#0E1233}
 .p-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#151A4E;border-radius:16px;padding:10px 12px}
 .p-row .t{flex:1;min-width:140px}.p-row .t b{display:block}
 .dot{width:14px;height:14px;border-radius:50%;flex:none}
@@ -154,6 +156,7 @@ class UppdragPanel extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
+    if (this._statsEl) this._statsEl.hass = hass;
     if (first) this._start();
   }
   set narrow(value) { this.shadowRoot.querySelector(".menu").classList.toggle("show", !!value); }
@@ -187,6 +190,7 @@ class UppdragPanel extends HTMLElement {
 
   _onEvent(ev) {
     if (ev.event === "approved" && this._state && ev.kid_id === this._state.me.id) this._celebrate(ev.points);
+    if (ev.event === "approved" && this._view === "stats" && this._statsEl) this._statsEl.refresh();
     this._load();
   }
 
@@ -232,7 +236,7 @@ class UppdragPanel extends HTMLElement {
   _onClick(e) {
     const el = e.target.closest("[data-act]");
     if (!el) return;
-    const { act, id, kid } = el.dataset;
+    const { act, id, kid, view } = el.dataset;
     if (act === "claim") this._svc("claim_quest", { quest_id: id });
     else if (act === "complete") this._svc("complete_quest", { quest_id: id });
     else if (act === "release") this._svc("release_quest", { quest_id: id });
@@ -259,7 +263,7 @@ class UppdragPanel extends HTMLElement {
         this._svc("adjust_points", { kid, points, reason });
       }
     } else if (act === "view") {
-      this._view = this._view === "parent" ? "kid" : "parent";
+      this._view = view || (this._view === "parent" ? "kid" : "parent");
       this._render();
     }
   }
@@ -298,10 +302,18 @@ class UppdragPanel extends HTMLElement {
     if (!this._view || (this._view === "kid" && !me.player) || (this._view === "parent" && !me.parent)) {
       this._view = me.player ? "kid" : "parent";
     }
-    const both = me.player && me.parent;
-    const toggle = both
-      ? `<button class="switch" data-act="view">${this._view === "kid" ? "Admin" : "Mina uppdrag"}</button>`
-      : "";
+    const tabs = [];
+    if (me.player) tabs.push(["kid", "Mina uppdrag"]);
+    if (me.parent) tabs.push(["parent", "Admin"]);
+    tabs.push(["stats", "Statistik"]);
+    const toggle = `<nav class="nav" aria-label="Vy">${tabs
+      .map(([key, label]) => `<button data-act="view" data-view="${key}" class="${this._view === key ? "on" : ""}">${label}</button>`)
+      .join("")}</nav>`;
+    if (this._view === "stats") {
+      app.innerHTML = `<div class="wrap">${toggle}<div id="statshost"></div></div>`;
+      this._mountStats(app.querySelector("#statshost"));
+      return;
+    }
     app.innerHTML = this._view === "kid" ? this._kidView(s, toggle) : this._parentView(s, toggle);
     const rocket = app.querySelector("#rocket");
     if (rocket) {
@@ -315,6 +327,20 @@ class UppdragPanel extends HTMLElement {
       requestAnimationFrame(() => requestAnimationFrame(() => { xp.style.width = `${target}%`; }));
       this._xpP = target;
     }
+  }
+
+  _mountStats(host) {
+    // Samma komponent som dashboardkortet. Elementet behålls mellan omritningar så att det inte laddar om.
+    if (!customElements.get("uppdrag-stats-card")) {
+      host.innerHTML = `<p class="empty">Statistikkortet har inte laddats. Ladda om sidan (Ctrl+F5).</p>`;
+      return;
+    }
+    if (!this._statsEl) {
+      this._statsEl = document.createElement("uppdrag-stats-card");
+      this._statsEl.setConfig({ embedded: true, rows: 30 });
+    }
+    host.appendChild(this._statsEl);
+    this._statsEl.hass = this._hass;
   }
 
   _kidView(s, toggle) {

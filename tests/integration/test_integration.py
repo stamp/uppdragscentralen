@@ -473,3 +473,38 @@ async def test_partial_payout_service(env: Env):
     assert env.balance(env.kid) == 7
     await env.call("payout", {"kid": "Elin"}, user=env.parent)
     assert env.balance(env.kid) == 0
+
+
+async def test_websocket_stats_are_private_for_players(env: Env, hass_ws_client):
+    hass = env.hass
+    for user, title in ((env.kid, "Disk"), (env.sib, "Sopor")):
+        quest_id = await env.create(title=title, unique_key=title)
+        await env.call("claim_quest", {"quest_id": quest_id}, user=user)
+        await env.call("complete_quest", {"quest_id": quest_id}, user=user)
+        await env.call("approve_quest", {"quest_id": quest_id}, user=env.parent)
+
+    kid_ws = await _ws_for(hass, env.kid, hass_ws_client)
+    await kid_ws.send_json_auto_id({"type": "uppdrag/stats"})
+    mine = (await kid_ws.receive_json())["result"]
+    assert mine["scope"] == "kid" and mine["total"] == 1
+    assert [q["title"] for q in mine["quests"]] == ["Disk"]
+    assert [k["name"] for k in mine["kids"]] == ["Elin"]
+    # ett barn kan inte be om någon annans statistik
+    await kid_ws.send_json_auto_id({"type": "uppdrag/stats", "kid": env.sib.id})
+    assert (await kid_ws.receive_json())["result"]["total"] == 1
+
+    parent_ws = await _ws_for(hass, env.parent, hass_ws_client)
+    await parent_ws.send_json_auto_id({"type": "uppdrag/stats"})
+    everything = (await parent_ws.receive_json())["result"]
+    assert everything["scope"] == "all" and everything["total"] == 2
+    assert {p["name"] for p in everything["players"]} == {"Elin", "Syskon", env.parent.name}
+    await parent_ws.send_json_auto_id({"type": "uppdrag/stats", "kid": env.sib.id})
+    one = (await parent_ws.receive_json())["result"]
+    assert one["scope"] == "kid" and [q["title"] for q in one["quests"]] == ["Sopor"]
+
+
+async def test_websocket_stats_refused_for_outsider(env: Env, hass_ws_client):
+    outsider = await env.hass.auth.async_create_user("Granne", group_ids=[GROUP_ID_USER])
+    ws = await _ws_for(env.hass, outsider, hass_ws_client)
+    await ws.send_json_auto_id({"type": "uppdrag/stats"})
+    assert (await ws.receive_json())["success"] is False

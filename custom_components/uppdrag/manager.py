@@ -16,6 +16,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 
+from . import stats
 from .const import (
     ACTION_PREFIX,
     CONF_KIDS,
@@ -566,6 +567,28 @@ class UppdragManager:
                 {**e, "kid_name": self._kid_name(e["kid"])} for e in reversed(self.engine.data["ledger"][-30:])
             ]
         return out
+
+    def stats_for(self, user: Any, kid: str | None = None) -> dict[str, Any]:
+        """Statistik. Föräldrar ser allt (eller en vald spelare), övriga spelare bara sina egna siffror."""
+        now = dt_util.utcnow()
+        is_parent = bool(user.is_admin or user.id in self.entry.options.get(CONF_PARENTS, []))
+        if is_parent:
+            only = kid if kid in self.kids else None
+        elif self.is_player(user.id):
+            only = user.id
+        else:
+            raise ServiceValidationError("Du är inte med i spelet")
+        result = stats.compute(self.engine.data["history"], now, self.engine.tz, only_kid=only)
+        names = {k: self._kid_name(k) for k in self.kids}
+        for row in (*result["kids"], *(r for q in result["quests"] for r in q["per_kid"])):
+            row["name"] = names.get(row["kid"], "Okänd")
+        for q in result["quests"]:
+            q["best_name"] = names.get(q["best_kid"]) if q["best_kid"] else None
+        result["names"] = names
+        result["colors"] = {k: v.get("color", "#5B8CFF") for k, v in self.kids.items()}
+        result["scope"] = "all" if only is None else "kid"
+        result["players"] = [{"id": k, "name": v["name"]} for k, v in self.kids.items()] if is_parent else []
+        return result
 
     # statistik för sensorer
     def count_state(self, state: str) -> int:

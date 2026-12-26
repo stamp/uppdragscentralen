@@ -11,6 +11,7 @@ STORAGE_VERSION = 1
 PANEL_URL = "uppdrag"
 STATIC_URL = "/uppdrag_static"
 CARD_URL = f"{STATIC_URL}/uppdrag-card.js"
+STATS_CARD_URL = f"{STATIC_URL}/uppdrag-stats-card.js"
 
 CONF_KIDS = "kids"
 CONF_PARENTS = "parents"

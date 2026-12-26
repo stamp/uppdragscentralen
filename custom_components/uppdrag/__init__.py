@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.typing import ConfigType
 
 from . import services, websocket
-from .const import CARD_URL, PANEL_URL, STATIC_URL, VERSION
+from .const import CARD_URL, PANEL_URL, STATIC_URL, STATS_CARD_URL, VERSION
 from .manager import UppdragManager
 
 _LOGGER = logging.getLogger(__name__)
@@ -49,6 +49,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: UppdragConfigEntry) -> b
     )
     # Dashboardkortet (custom:uppdrag-card) laddas automatiskt, ingen resurs behöver läggas till.
     frontend.add_extra_js_url(hass, f"{CARD_URL}?v={VERSION}")
+    frontend.add_extra_js_url(hass, f"{STATS_CARD_URL}?v={VERSION}")
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
@@ -59,6 +60,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: UppdragConfigEntry) -> 
     if unloaded:
         frontend.async_remove_panel(hass, PANEL_URL)
         frontend.remove_extra_js_url(hass, f"{CARD_URL}?v={VERSION}")
+        frontend.remove_extra_js_url(hass, f"{STATS_CARD_URL}?v={VERSION}")
         await entry.runtime_data.async_unload()
     return unloaded
 

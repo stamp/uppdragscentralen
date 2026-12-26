@@ -16,6 +16,7 @@ from .helpers import get_manager
 def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_state)
     websocket_api.async_register_command(hass, ws_subscribe)
+    websocket_api.async_register_command(hass, ws_stats)
 
 
 @websocket_api.websocket_command({vol.Required("type"): "uppdrag/state"})
@@ -44,3 +45,15 @@ async def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConn
 
     connection.subscriptions[msg["id"]] = manager.add_listener(forward)
     connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command({vol.Required("type"): "uppdrag/stats", vol.Optional("kid"): str})
+@websocket_api.async_response
+async def ws_stats(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    try:
+        manager = get_manager(hass)
+        result = manager.stats_for(connection.user, msg.get("kid"))
+    except ServiceValidationError as err:
+        connection.send_error(msg["id"], "not_allowed", str(err))
+        return
+    connection.send_result(msg["id"], result)
