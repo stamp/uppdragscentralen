@@ -1,5 +1,9 @@
 # Ändringslogg
 
+## 0.5.0
+
+- Underhåll och beroendeuppdateringar.
+
 ## 0.4.1
 
 - Underhåll och beroendeuppdateringar.
